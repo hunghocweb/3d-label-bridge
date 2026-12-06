@@ -85,6 +85,7 @@ export interface KittiTrackingMedia {
   sequenceId: string;
   calibrationText?: string;
   camerasByFrame: Record<number, { channel: string; filename: string }[]>;
+  lidarByFrame?: Record<number, string>;
 }
 
 export interface CanonicalFrame {

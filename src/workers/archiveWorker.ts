@@ -130,6 +130,7 @@ export interface PcdFrameSpec {
   sourceCameraPath?: string;
   cameraSources?: { channel: string; path: string }[];
   binBytes?: Uint8Array;
+  pointStride?: 4 | 5;
   cameraImages?: { channel: string; ext: 'jpg' | 'png'; bytes: Uint8Array }[];
 }
 
@@ -596,7 +597,7 @@ self.onmessage = async (event: MessageEvent<ArchiveWorkerRequest>) => {
           );
         }
 
-        const pcdBytes = convertPcdBinToPcd(binBytes);
+        const pcdBytes = convertPcdBinToPcd(binBytes, 'binary', spec.pointStride);
         const inlineCams = spec.cameraImages ?? [];
         const camList =
           spec.cameraSources && spec.cameraSources.length > 0
@@ -711,7 +712,7 @@ self.onmessage = async (event: MessageEvent<ArchiveWorkerRequest>) => {
           type: 'PROGRESS',
           requestId: req.requestId,
           percent: Math.round(((i + 0.5) / specs.length) * 85),
-          message: `Đang chuyển đổi ASCII .pcd + ảnh 6-Cam cho 3D-BAT (${i + 1}/${specs.length})...`,
+          message: `Đang chuyển đổi ASCII .pcd + ảnh camera cho 3D-BAT (${i + 1}/${specs.length})...`,
         });
 
         const binBytes =
@@ -731,7 +732,7 @@ self.onmessage = async (event: MessageEvent<ArchiveWorkerRequest>) => {
           );
         }
 
-        const asciiPcdBytes = convertPcdBinToPcd(binBytes, 'ascii');
+        const asciiPcdBytes = convertPcdBinToPcd(binBytes, 'ascii', spec.pointStride);
         outZip.file(`${baseDir}/pointclouds/${spec.pcdFilename}`, asciiPcdBytes, {
           compression: 'DEFLATE',
           compressionOptions: { level: 1 },
@@ -741,7 +742,8 @@ self.onmessage = async (event: MessageEvent<ArchiveWorkerRequest>) => {
         const inlineCams = spec.cameraImages ?? [];
         if (inlineCams.length > 0) {
           for (const cam of inlineCams) {
-            outZip.file(`${baseDir}/images/${cam.channel}/${stem}.${cam.ext}`, cam.bytes, {
+            const channel = cam.channel === 'image_02' ? 'CAM_FRONT' : cam.channel;
+            outZip.file(`${baseDir}/images/${channel}/${stem}.${cam.ext}`, cam.bytes, {
               compression: 'STORE',
             });
             cameraCount++;

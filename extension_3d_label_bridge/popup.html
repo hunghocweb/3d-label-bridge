@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>N1-03B Cuboid Injector</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <div>
+          <div class="title">N1-03B Cuboid Injector</div>
+          <div class="subtitle">Nạp toàn bộ scene (.PCD + 6-Cam + Nhãn) sang CVAT 3D &amp; 3D-BAT</div>
+        </div>
+        <div class="header-actions">
+          <button id="btn-refresh-sync" type="button" class="btn-ghost" title="Đồng bộ lại từ tab N1-03B đang mở">
+            Đồng bộ Web
+          </button>
+        </div>
+      </header>
+
+      <section class="card">
+        <div class="card-title">1. Dữ liệu đã chuyển đổi</div>
+        <div id="bundle-box" class="bundle-empty">
+          Chưa có dữ liệu đồng bộ. Hãy chuyển đổi trên Web N1-03B hoặc chọn tệp .JSON / .ZIP.
+        </div>
+        <div id="nuscenes-controls" class="stack-sm" style="display: none;">
+          <div>
+            <label class="field-label" for="ext-scene-select">Scene nuScenes (tự động nạp 100% frame + .PCD &amp; 6-Cam)</label>
+            <select id="ext-scene-select"></select>
+          </div>
+        </div>
+        <div class="row-actions">
+          <label class="btn-secondary file-label">
+            <span>Chọn tệp .JSON / .ZIP (hỗ trợ ZIP64 &gt;4GB)</span>
+            <input id="manual-file-input" type="file" accept=".json,.zip" multiple hidden />
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">2. Link trang đích (CVAT 3D / 3D-BAT)</div>
+        <div class="url-row">
+          <input
+            id="target-url"
+            type="url"
+            placeholder="https://app.cvat.ai/tasks/... hoặc http://localhost:8080"
+          />
+          <button id="btn-current-tab" type="button" class="btn-secondary">
+            Lấy tab CVAT
+          </button>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="target-kind">Nền tảng đích</label>
+            <select id="target-kind">
+              <option value="cvat">CVAT 3D (Online / Local)</option>
+              <option value="3dbat">3D-BAT (Local)</option>
+            </select>
+          </div>
+          <div id="cvat-mode-wrap">
+            <label class="field-label" for="cvat-mode">Cách nạp CVAT</label>
+            <select id="cvat-mode">
+              <option value="new_task">Tạo Task 3D mới tự động</option>
+              <option value="existing">Nạp vào Task/Job trong Link</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="quick-links">
+          <button type="button" class="chip" data-url="https://app.cvat.ai/tasks" data-kind="cvat">
+            app.cvat.ai
+          </button>
+          <button type="button" class="chip" data-url="http://localhost:8080" data-kind="cvat">
+            CVAT Local (:8080)
+          </button>
+          <button type="button" class="chip" data-url="http://localhost:3001" data-kind="3dbat">
+            3D-BAT Local (:3001)
+          </button>
+        </div>
+      </section>
+
+      <button id="btn-inject" type="button" class="btn-primary">
+        Nạp trực tiếp vào trang web
+      </button>
+
+      <div id="status-box" class="status hidden"></div>
+    </div>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

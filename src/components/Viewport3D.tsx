@@ -10,6 +10,7 @@ import {
 } from '../core/math3d';
 import { transformSceneCoordinateFrame } from '../core/converter';
 import { NUSCENES_MINI_CALIBRATION } from '../core/sampleData';
+import { estimateKittiGroundZ, getEgoDisplayPose } from '../core/simulatorLoader';
 import { extractCameraImageInWorker } from '../core/workerImportClient';
 
 interface Viewport3DProps {
@@ -142,6 +143,9 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     if (targetIr.coordinateFrame === 'lidar') return targetIr;
     return transformSceneCoordinateFrame(targetIr, 'lidar', NUSCENES_MINI_CALIBRATION).scene;
   }, [targetIr]);
+  const kittiGroundZ = React.useMemo(
+    () => estimateKittiGroundZ(sourceLidar ?? targetLidar), [sourceLidar, targetLidar]
+  );
 
   const frames = sourceLidar?.frames ?? targetLidar?.frames ?? [];
   const safeFrameIdx = Math.min(frameIndex, Math.max(0, frames.length - 1));
@@ -460,9 +464,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
-    const activeLidarCalib =
-      activeFrame?.lidarCalibration ?? NUSCENES_MINI_CALIBRATION.lidarCalibration;
-    const egoToLidar = activeLidarCalib ? invertSE3(activeLidarCalib) : undefined;
+    const egoToLidar = getEgoDisplayPose(activeFrame?.lidarCalibration, kittiGroundZ);
     const egoFwdLidar = egoToLidar
       ? quatRotateVec(egoToLidar.rotation, [1, 0, 0])
       : ([1, 0, 0] as [number, number, number]);
@@ -835,6 +837,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     srcCuboids,
     tgtCuboids,
     activeFrame,
+    kittiGroundZ,
     availableCamViews,
     loadedCamImgs,
     selectedCamChannel,
@@ -869,11 +872,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     }
 
     if (!onSelectObject || srcCuboids.length === 0) return;
-    const activeLidarCalib =
-      activeFrame?.lidarCalibration ?? NUSCENES_MINI_CALIBRATION.lidarCalibration;
-    const egoFwdLidar = activeLidarCalib
-      ? quatRotateVec(invertSE3(activeLidarCalib).rotation, [1, 0, 0])
-      : ([1, 0, 0] as [number, number, number]);
+    const egoFwdLidar = quatRotateVec(getEgoDisplayPose(activeFrame?.lidarCalibration, kittiGroundZ).rotation, [1, 0, 0]);
     const cx = canvas.clientWidth * (0.5 - 0.16 * egoFwdLidar[0]);
     const cy = canvas.clientHeight * (0.54 + 0.24 * egoFwdLidar[1]);
 

@@ -10,7 +10,12 @@ import {
 } from '../core/math3d';
 import { NUSCENES_MINI_CALIBRATION } from '../core/sampleData';
 import { CanonicalCuboid, CanonicalScene, TransformSE3 } from '../core/types';
-import { generateSyntheticLidarCloud, SimulatorAppMode } from '../core/simulatorLoader';
+import {
+  EGO_MODEL_LIDAR_HEIGHT,
+  generateSyntheticLidarCloud,
+  getEgoDisplayPose,
+  SimulatorAppMode,
+} from '../core/simulatorLoader';
 
 export type SimulatorOverlayMode = 'both' | 'app' | 'source';
 
@@ -18,6 +23,7 @@ interface ThreeLidarCanvasProps {
   appMode: SimulatorAppMode;
   appScene?: CanonicalScene;
   sourceScene?: CanonicalScene;
+  kittiGroundZ?: number;
   frameIndex: number;
   selectedObjectId: string | null;
   onSelectObject: (id: string | null) => void;
@@ -72,7 +78,7 @@ function lidarQuatToThree(q: [number, number, number, number]): THREE.Quaternion
   return new THREE.Quaternion(q[1], q[3], -q[2], q[0]).normalize();
 }
 
-function getEgoBasisInThree(lidarCalib?: TransformSE3): {
+function getEgoBasisInThree(lidarCalib?: TransformSE3, kittiGroundZ?: number): {
   egoToLidar: TransformSE3;
   originThree: THREE.Vector3;
   fwdThree: THREE.Vector3;
@@ -80,8 +86,7 @@ function getEgoBasisInThree(lidarCalib?: TransformSE3): {
   groundY: number;
   fwdKey: string;
 } {
-  const calib = lidarCalib ?? NUSCENES_MINI_CALIBRATION.lidarCalibration!;
-  const egoToLidar = invertSE3(calib);
+  const egoToLidar = getEgoDisplayPose(lidarCalib, kittiGroundZ);
   const fwdLidar = quatRotateVec(egoToLidar.rotation, [1, 0, 0]);
   const leftLidar = quatRotateVec(egoToLidar.rotation, [0, 1, 0]);
   const originThree = lidarPosToThree(egoToLidar.translation);
@@ -691,6 +696,7 @@ export const ThreeLidarCanvas: React.FC<ThreeLidarCanvasProps> = ({
   appMode,
   appScene,
   sourceScene,
+  kittiGroundZ,
   frameIndex,
   selectedObjectId,
   onSelectObject,
@@ -1016,7 +1022,7 @@ export const ThreeLidarCanvas: React.FC<ThreeLidarCanvasProps> = ({
     if (!cameraPreset || !camera || !controls) return;
 
     const activeFrame = appScene?.frames[frameIndex] ?? sourceScene?.frames[frameIndex];
-    const basis = getEgoBasisInThree(activeFrame?.lidarCalibration);
+    const basis = getEgoBasisInThree(activeFrame?.lidarCalibration, kittiGroundZ);
     const { originThree, fwdThree, rightThree } = basis;
 
     const goalPos = new THREE.Vector3();
@@ -1119,10 +1125,11 @@ export const ThreeLidarCanvas: React.FC<ThreeLidarCanvasProps> = ({
 
     // 0. Orient Ego Vehicle Chassis & Ground Grid from active frame's lidarCalibration
     const lidarCalib = activeFrame?.lidarCalibration;
-    const basis = getEgoBasisInThree(lidarCalib);
+    const basis = getEgoBasisInThree(lidarCalib, kittiGroundZ);
     if (egoChassis) {
       egoChassis.position.copy(basis.originThree);
       egoChassis.quaternion.copy(lidarQuatToThree(basis.egoToLidar.rotation));
+      egoChassis.scale.y = kittiGroundZ === undefined ? 1 : -kittiGroundZ / EGO_MODEL_LIDAR_HEIGHT;
     }
     if (roadMesh) roadMesh.position.y = basis.groundY - 0.02;
     if (grid) grid.position.y = basis.groundY;
@@ -1133,8 +1140,9 @@ export const ThreeLidarCanvas: React.FC<ThreeLidarCanvasProps> = ({
     }
 
     // Re-orient default camera behind Ego vehicle when switching calibration yaw
-    if (camera && controls && sceneRefs.current.lastCalibFwdKey !== basis.fwdKey) {
-      sceneRefs.current.lastCalibFwdKey = basis.fwdKey;
+    const displayKey = `${basis.fwdKey}:${basis.groundY.toFixed(2)}`;
+    if (camera && controls && sceneRefs.current.lastCalibFwdKey !== displayKey) {
+      sceneRefs.current.lastCalibFwdKey = displayKey;
       const initPos = basis.originThree
         .clone()
         .addScaledVector(basis.fwdThree, -13)
@@ -1151,7 +1159,9 @@ export const ThreeLidarCanvas: React.FC<ThreeLidarCanvasProps> = ({
 
     // 1. Circular Laser Point Cloud Sprite Rendering
     const cloudSource = srcCuboids.length > 0 ? srcCuboids : appCuboids;
-    const { positions, colors } = generateSyntheticLidarCloud(cloudSource, frameIndex, lidarCalib);
+    const { positions, colors } = generateSyntheticLidarCloud(
+      cloudSource, frameIndex, invertSE3(basis.egoToLidar)
+    );
     const threePos = new Float32Array(positions.length);
     for (let i = 0; i < positions.length; i += 3) {
       threePos[i] = positions[i];
@@ -1247,6 +1257,7 @@ export const ThreeLidarCanvas: React.FC<ThreeLidarCanvasProps> = ({
   }, [
     appScene,
     sourceScene,
+    kittiGroundZ,
     frameIndex,
     selectedObjectId,
     overlayMode,

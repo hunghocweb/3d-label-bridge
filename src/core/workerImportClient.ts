@@ -27,7 +27,8 @@ const CAM_IMG_EXT_RE = /\.(jpg|jpeg|png)$/i;
 const CAM_CHANNEL_RE = /(^|[\\/])cam_(front|front_left|front_right|back|back_left|back_right)([\\/]|_)/i;
 const KITTI_LABEL_PATH = /^(.*\/)?label_02\/([^/]+)\.txt$/i;
 const KITTI_CAMERA_PATH = /^(.*\/)?image_0?([0-3])\/([^/]+)\/(\d+)\.(png|jpe?g)$/i;
-const TRACKING_ARCHIVE_DIR = /(^|\/)data_tracking_(?:label_2|calib|image_[0-3])\//g;
+const KITTI_LIDAR_PATH = /^(.*\/)?velodyne\/([^/]+)\/(\d+)\.bin$/i;
+const TRACKING_ARCHIVE_DIR = /(^|\/)data_tracking_(?:label_2|calib|image_[0-3]|velodyne)\//g;
 
 interface KittiSequenceInput {
   media: KittiTrackingMedia;
@@ -37,12 +38,14 @@ interface KittiSequenceInput {
 
 let kittiSequences = new Map<string, KittiSequenceInput>();
 let kittiImages = new Map<string, () => Promise<Blob>>();
+let kittiLidar = new Map<string, () => Promise<Uint8Array>>();
 
 function indexKittiTracking<T>(
   entries: T[],
   pathOf: (entry: T) => string,
   readText: (entry: T) => Promise<string>,
-  readImage: (entry: T) => Promise<Blob>
+  readImage: (entry: T) => Promise<Blob>,
+  readLidar: (entry: T) => Promise<Uint8Array>
 ): NuScenesSceneSummary[] {
   const byPath = new Map<string, T>();
   for (const entry of entries) {
@@ -51,6 +54,7 @@ function indexKittiTracking<T>(
   }
   const sequences = new Map<string, KittiSequenceInput>();
   const imageReaders = new Map<string, () => Promise<Blob>>();
+  const lidarReaders = new Map<string, () => Promise<Uint8Array>>();
   const tokensBySequence = new Map<string, string>();
   const importId = nextRequestId++;
 
@@ -68,6 +72,13 @@ function indexKittiTracking<T>(
     return sequence;
   };
 
+  const getMediaSequence = (root: string, sequenceId: string) => {
+    const token = tokensBySequence.get(`${root}${sequenceId}`);
+    return token
+      ? sequences.get(token)
+      : /^\d{4}$/.test(sequenceId) ? addSequence(root, sequenceId) : undefined;
+  };
+
   for (const [path, entry] of byPath) {
     const match = path.match(KITTI_LABEL_PATH);
     if (!match) continue;
@@ -76,15 +87,27 @@ function indexKittiTracking<T>(
   }
 
   for (const [path, entry] of byPath) {
+    const match = path.match(KITTI_LIDAR_PATH);
+    if (!match) continue;
+    const [, root = '', sequenceId, frame] = match;
+    const frameNumber = Number(frame);
+    if (!Number.isSafeInteger(frameNumber)) continue;
+    const sequence = getMediaSequence(root, sequenceId);
+    if (!sequence) continue;
+    const lidarByFrame = (sequence.media.lidarByFrame ??= {});
+    if (lidarByFrame[frameNumber]) continue;
+    const filename = `kitti-tracking:${importId}:${path}`;
+    lidarByFrame[frameNumber] = filename;
+    lidarReaders.set(filename, () => readLidar(entry));
+  }
+
+  for (const [path, entry] of byPath) {
     const match = path.match(KITTI_CAMERA_PATH);
     if (!match) continue;
     const [, root = '', channelId, sequenceId, frame] = match;
     const frameNumber = Number(frame);
     if (!Number.isSafeInteger(frameNumber)) continue;
-    const token = tokensBySequence.get(`${root}${sequenceId}`);
-    const sequence = token
-      ? sequences.get(token)
-      : /^\d{4}$/.test(sequenceId) ? addSequence(root, sequenceId) : undefined;
+    const sequence = getMediaSequence(root, sequenceId);
     if (!sequence) continue;
     const channel = `image_0${channelId}`;
     const frameCameras = (sequence.media.camerasByFrame[frameNumber] ??= []);
@@ -97,11 +120,12 @@ function indexKittiTracking<T>(
 
   kittiSequences = sequences;
   kittiImages = imageReaders;
+  kittiLidar = lidarReaders;
   return [...sequences].sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
     .map(([token, { media }]) => ({
       token,
       name: media.sequenceId,
-      nbrSamples: Object.keys(media.camerasByFrame).length,
+      nbrSamples: new Set([...Object.keys(media.camerasByFrame), ...Object.keys(media.lidarByFrame ?? {})]).size,
       description: '',
     }));
 }
@@ -126,9 +150,9 @@ async function importKittiTracking(scenes: NuScenesSceneSummary[]): Promise<Work
     rawText,
     detectedFormat: 'kitti_tracking',
     scenes,
-    hasPcdSources: false,
-    hasCameraSources: scenes.some((scene) => scene.nbrSamples > 0),
-    summaryMessage: `Đã nạp KITTI Tracking (${scenes.length} sequence), đang xem ${media.sequenceId}${rawText.trim() ? '.' : ' (chỉ có ảnh, không có nhãn).'}`,
+    hasPcdSources: Object.keys(media.lidarByFrame ?? {}).length > 0,
+    hasCameraSources: Object.keys(media.camerasByFrame).length > 0,
+    summaryMessage: `Đã nạp KITTI Tracking (${scenes.length} sequence), đang xem ${media.sequenceId}${rawText.trim() ? '.' : ' (không có nhãn).'}`,
     kittiTrackingMedia: media,
   };
 }
@@ -344,13 +368,14 @@ export async function importFilesInWorker(
     const entries: { file: File; entry: ZipIndexEntry }[] = [];
     for (const file of fileArr) {
       onProgress?.(`Đang đọc mục lục ${file.name}...`, 20);
-      const index = await indexLargeZipFile(file, { onlyExtensions: ['.txt', '.jpg', '.jpeg', '.png'] });
+      const index = await indexLargeZipFile(file, { onlyExtensions: ['.txt', '.jpg', '.jpeg', '.png', '.bin'] });
       for (const entry of index.entries) entries.push({ file, entry });
     }
     const scenes = indexKittiTracking(
       entries, ({ entry }) => entry.filename,
       ({ file, entry }) => extractSingleZipEntryText(file, entry, MAX_SINGLE_TEXT_BYTES),
-      ({ file, entry }) => readKittiZipImage(file, entry)
+      ({ file, entry }) => readKittiZipImage(file, entry),
+      ({ file, entry }) => extractSingleZipEntryBytes(file, entry, 100 * 1024 * 1024)
     );
     if (scenes.length) return importKittiTracking(scenes);
     throw new Error('Nạp nhiều ZIP cùng lúc cần dữ liệu KITTI Tracking có thư mục label_02 hoặc image_0*. Hãy nạp riêng từng ZIP nếu dùng định dạng khác.');
@@ -359,7 +384,8 @@ export async function importFilesInWorker(
   if (!zipFile) {
     const scenes = indexKittiTracking(
       fileArr, (file) => file.webkitRelativePath || file.name,
-      (file) => file.text(), async (file) => file
+      (file) => file.text(), async (file) => file,
+      async (file) => new Uint8Array(await file.arrayBuffer())
     );
     if (scenes.length) return importKittiTracking(scenes);
   }
@@ -373,13 +399,14 @@ export async function importFilesInWorker(
     await yieldToPaint();
 
     const index = await indexLargeZipFile(zipFile, {
-      onlyExtensions: ['.json', '.txt', '.pcd.bin', '.jpg', '.jpeg', '.png'],
+      onlyExtensions: ['.json', '.txt', '.bin', '.jpg', '.jpeg', '.png'],
     });
     const kittiScenes = indexKittiTracking(
       index.entries,
       (entry) => entry.filename,
       (entry) => extractSingleZipEntryText(zipFile, entry, MAX_SINGLE_TEXT_BYTES),
-      (entry) => readKittiZipImage(zipFile, entry)
+      (entry) => readKittiZipImage(zipFile, entry),
+      (entry) => extractSingleZipEntryBytes(zipFile, entry, 100 * 1024 * 1024)
     );
     if (kittiScenes.length) return importKittiTracking(kittiScenes);
     if (zipFile.size <= LARGE_ZIP_MAIN_THREAD_BYTES) {
@@ -509,11 +536,13 @@ async function readKittiZipImage(file: File, entry: ZipIndexEntry): Promise<Blob
   });
 }
 
-async function hydrateSpecsFromMainThreadZip(
+async function hydrateMediaSpecs(
   specs: PcdFrameSpec[],
   onProgress?: (msg: string, percent?: number) => void
 ): Promise<{ specs: PcdFrameSpec[]; transferables: Transferable[] }> {
-  if (!mainThreadZipFile) {
+  const zipFile = mainThreadZipFile;
+  const usesKittiLidar = specs.some((spec) => spec.sourceLidarPath?.startsWith('kitti-tracking:'));
+  if (!zipFile && !usesKittiLidar) {
     return { specs, transferables: [] };
   }
 
@@ -522,31 +551,32 @@ async function hydrateSpecsFromMainThreadZip(
 
   for (let i = 0; i < specs.length; i++) {
     const spec = specs[i];
-    if (!spec.sourceLidarPath) {
+    const sourcePath = spec.sourceLidarPath;
+    if (!sourcePath) {
+      if (usesKittiLidar) throw new Error(`Thiếu LiDAR KITTI cho frame "${spec.pcdFilename}".`);
       enriched.push(spec);
       continue;
     }
 
     onProgress?.(
-      `Đang đọc dữ liệu .pcd.bin + 6-Cam frame ${i + 1}/${specs.length} từ tệp ZIP...`,
+      `Đang đọc LiDAR và ảnh camera (${i + 1}/${specs.length})...`,
       Math.round(((i + 0.3) / Math.max(1, specs.length)) * 35)
     );
     await yieldToPaint();
 
-    const pcdEntry = findZipEntry(
-      spec.sourceLidarPath,
-      mainThreadZipPcdByPath,
-      mainThreadZipPcdByBase
-    );
-    if (!pcdEntry) {
-      throw new Error(`Không tìm thấy tệp "${spec.sourceLidarPath}" trong tệp ZIP đã nạp.`);
+    const isKitti = sourcePath.startsWith('kitti-tracking:');
+    let binBytes: Uint8Array;
+    if (isKitti) {
+      const readLidar = kittiLidar.get(sourcePath);
+      if (!readLidar) throw new Error('Không tìm thấy LiDAR KITTI đã nạp. Hãy chọn lại sequence KITTI.');
+      binBytes = await readLidar();
+    } else {
+      const pcdEntry = findZipEntry(sourcePath, mainThreadZipPcdByPath, mainThreadZipPcdByBase);
+      if (!zipFile || !pcdEntry) {
+        throw new Error(`Không tìm thấy tệp "${sourcePath}" trong tệp ZIP đã nạp.`);
+      }
+      binBytes = await extractSingleZipEntryBytes(zipFile, pcdEntry, 100 * 1024 * 1024);
     }
-
-    const binBytes = await extractSingleZipEntryBytes(
-      mainThreadZipFile,
-      pcdEntry,
-      100 * 1024 * 1024
-    );
     transferSet.add(binBytes.buffer as ArrayBuffer);
 
     const camList =
@@ -558,26 +588,29 @@ async function hydrateSpecsFromMainThreadZip(
 
     const cameraImages: { channel: string; ext: 'jpg' | 'png'; bytes: Uint8Array }[] = [];
     for (const cam of camList) {
-      const imgEntry = findZipEntry(cam.path, mainThreadZipImgByPath, mainThreadZipImgByBase);
-      if (imgEntry) {
-        const imgBytes = await extractSingleZipEntryBytes(
-          mainThreadZipFile,
-          imgEntry,
-          50 * 1024 * 1024
-        );
-        transferSet.add(imgBytes.buffer as ArrayBuffer);
-        cameraImages.push({
-          channel: cam.channel,
-          ext: cam.path.toLowerCase().endsWith('.png') ? 'png' : 'jpg',
-          bytes: imgBytes,
-        });
+      let bytes: Uint8Array;
+      if (isKitti) {
+        const readImage = kittiImages.get(cam.path);
+        if (!readImage) throw new Error(`Không tìm thấy ảnh camera "${cam.channel}" cho frame "${spec.pcdFilename}".`);
+        bytes = new Uint8Array(await (await readImage()).arrayBuffer());
+      } else {
+        const imgEntry = findZipEntry(cam.path, mainThreadZipImgByPath, mainThreadZipImgByBase);
+        if (!zipFile || !imgEntry) continue;
+        bytes = await extractSingleZipEntryBytes(zipFile, imgEntry, 50 * 1024 * 1024);
       }
+      transferSet.add(bytes.buffer as ArrayBuffer);
+      cameraImages.push({
+        channel: cam.channel,
+        ext: cam.path.toLowerCase().endsWith('.png') ? 'png' : 'jpg',
+        bytes,
+      });
     }
 
     enriched.push({
       ...spec,
       binBytes,
       cameraImages,
+      ...(isKitti ? { pointStride: 4 as const } : {}),
     });
   }
 
@@ -620,7 +653,7 @@ export async function buildCvatPointCloudsZipInWorker(
   specs: PcdFrameSpec[],
   onProgress?: (msg: string, percent?: number) => void
 ): Promise<{ zipBlob: Blob; convertedCount: number; cameraCount: number }> {
-  const { specs: finalSpecs, transferables } = await hydrateSpecsFromMainThreadZip(
+  const { specs: finalSpecs, transferables } = await hydrateMediaSpecs(
     specs,
     onProgress
   );
@@ -672,7 +705,7 @@ export async function build3dBatBundleZipInWorker(
   specs: PcdFrameSpec[],
   onProgress?: (msg: string, percent?: number) => void
 ): Promise<{ zipBlob: Blob; convertedCount: number; cameraCount: number }> {
-  const { specs: finalSpecs, transferables } = await hydrateSpecsFromMainThreadZip(
+  const { specs: finalSpecs, transferables } = await hydrateMediaSpecs(
     specs,
     onProgress
   );

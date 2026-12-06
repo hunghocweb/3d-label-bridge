@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
   Download,
@@ -133,7 +133,6 @@ export const ConvertWorkspace: React.FC<ConvertWorkspaceProps> = ({
   } | null>(null);
   const [showRawPayloads, setShowRawPayloads] = useState<boolean>(false);
   const [showAdvancedOptions, setShowAdvancedOptions] = useState<boolean>(false);
-  const autoSyncedMediaKeyRef = useRef<string>('');
 
   useEffect(() => {
     return () => {
@@ -167,6 +166,7 @@ export const ConvertWorkspace: React.FC<ConvertWorkspaceProps> = ({
 
   useEffect(() => {
     if (!result?.ok || !result.targetIr) return;
+    if (hasPcdSources && (cvatUploadPkg || threeDBatUploadPkg)) return;
     const frameCount = result.targetIr.frames.length;
     const cuboidCount = result.targetIr.frames.reduce((s, f) => s + f.cuboids.length, 0);
     const metaJson = result.files[1]?.content;
@@ -182,37 +182,26 @@ export const ConvertWorkspace: React.FC<ConvertWorkspaceProps> = ({
       metadataJson: metaJson,
       syncedAt: new Date().toISOString(),
     });
-  }, [result, cvatUploadPkg, threeDBatUploadPkg]);
+  }, [result, hasPcdSources, cvatUploadPkg, threeDBatUploadPkg]);
 
-  // Automatically attach .PCD + 6-Cam ZIP to Extension bridge whenever source media is loaded
+  // Publish a complete extension bundle once the point clouds are ready.
   useEffect(() => {
-    if (!hasPcdSources) {
-      autoSyncedMediaKeyRef.current = '';
+    if (!hasPcdSources || !result?.ok || !result.targetIr || (!cvatUploadPkg && !threeDBatUploadPkg)) {
+      setIsBuildingPcdZip(false);
       return;
     }
-    if (!result?.ok || !result.targetIr) return;
 
     const sceneName = result.targetIr.sceneId || 'scene';
     const cuboidCount = result.targetIr.frames.reduce((s, f) => s + f.cuboids.length, 0);
     const metaJson = result.files[1]?.content;
 
-    let syncKey = '';
-    if (result.targetFormat === 'cvat_datumaro' && cvatUploadPkg) {
-      syncKey = `cvat:${sceneName}:${cvatUploadPkg.includedFrames}:${cvatUploadPkg.datumaroDefaultJson.length}`;
-    } else if (result.targetFormat === '3dbat_openlabel' && threeDBatUploadPkg) {
-      syncKey = `3dbat:${threeDBatUploadPkg.sceneName}:${threeDBatUploadPkg.includedFrames}:${threeDBatUploadPkg.openlabelJson.length}`;
-    } else {
-      return;
-    }
-
-    if (autoSyncedMediaKeyRef.current === syncKey) return;
-    autoSyncedMediaKeyRef.current = syncKey;
-
     let cancelled = false;
     (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
       setIsBuildingPcdZip(true);
       setPcdBuildError(null);
-      setPcdBuildStatus('Đang tự động đóng gói .PCD + ảnh 6-Cam đồng bộ sang Extension...');
+      setPcdBuildStatus('Đang đóng gói .PCD và ảnh camera để gửi sang Extension...');
       try {
         if (result.targetFormat === 'cvat_datumaro' && cvatUploadPkg) {
           const specs = cvatUploadPkg.frameSpecs;
@@ -238,7 +227,7 @@ export const ConvertWorkspace: React.FC<ConvertWorkspaceProps> = ({
             syncedAt: new Date().toISOString(),
           });
           setPcdBuildStatus(
-            `Đã tự động kèm toàn bộ ${convertedCount} .pcd${cameraCount > 0 ? ` + ${cameraCount} ảnh 6-Cam` : ''} + nhãn sang Extension — mở Side Panel Extension ở tab CVAT và bấm "Nạp trực tiếp" để tự tạo Task 3D!`
+            `Đã gửi ${convertedCount} tệp .pcd${cameraCount > 0 ? ` và ${cameraCount} ảnh` : ''} cùng nhãn sang Extension.`
           );
         } else if (result.targetFormat === '3dbat_openlabel' && threeDBatUploadPkg) {
           const specs = threeDBatUploadPkg.frameSpecs;
@@ -426,6 +415,7 @@ export const ConvertWorkspace: React.FC<ConvertWorkspaceProps> = ({
         onTargetFormatChange(nextTarget);
       }
       setSelectedSceneToken(token);
+      if (isKitti) setHasPcdSources(Object.keys(selected.media?.lidarByFrame ?? {}).length > 0);
       onRawInputChange(selected.rawText);
       onKittiTrackingMediaChange(selected.media);
       onSourceFormatChange(nextSource);
@@ -528,7 +518,7 @@ export const ConvertWorkspace: React.FC<ConvertWorkspaceProps> = ({
   const handleDownload3dBatBundleZip = async () => {
     if (!threeDBatUploadPkg) return;
     setPcdBuildError(null);
-    setPcdBuildStatus('Đang chuyển đổi ASCII .pcd + 6-Cam + OpenLABEL cho 3D-BAT...');
+    setPcdBuildStatus('Đang đóng gói ASCII .pcd, ảnh camera và nhãn OpenLABEL cho 3D-BAT...');
     setIsBuildingPcdZip(true);
     try {
       const { zipBlob, convertedCount, cameraCount } = await build3dBatBundleZipInWorker(
@@ -581,7 +571,7 @@ export const ConvertWorkspace: React.FC<ConvertWorkspaceProps> = ({
       }
 
       setIsBuildingPcdZip(true);
-      setPcdBuildStatus('Đang chuẩn bị gói .PCD + ảnh 6-Cam để gửi sang Extension...');
+      setPcdBuildStatus('Đang đóng gói .PCD và ảnh camera để gửi sang Extension...');
       try {
         const { zipBlob, convertedCount, cameraCount } = await buildCvatPointCloudsZipInWorker(
           cvatUploadPkg.frameSpecs,
@@ -631,7 +621,7 @@ export const ConvertWorkspace: React.FC<ConvertWorkspaceProps> = ({
       }
 
       setIsBuildingPcdZip(true);
-      setPcdBuildStatus('Đang chuẩn bị gói 3D-BAT (.pcd + 6-Cam) để gửi sang Extension...');
+      setPcdBuildStatus('Đang đóng gói .PCD và ảnh camera để gửi sang 3D-BAT...');
       try {
         const { zipBlob, convertedCount, cameraCount } = await build3dBatBundleZipInWorker(
           threeDBatUploadPkg.sceneName,
@@ -1279,7 +1269,7 @@ export const ConvertWorkspace: React.FC<ConvertWorkspaceProps> = ({
                         <span>Xuất bộ tệp nạp thẳng lên CVAT 3D thật (app.cvat.ai)</span>
                       </div>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Tự chuyển .pcd.bin → .pcd, đính kèm đủ 6 góc ảnh camera và đóng gói Datumaro 3D ZIP.
+                        Đóng gói LiDAR thành .pcd, kèm ảnh camera có sẵn và nhãn Datumaro 3D.
                       </p>
                     </div>
 
@@ -1396,7 +1386,7 @@ export const ConvertWorkspace: React.FC<ConvertWorkspaceProps> = ({
                         <span>Xuất bộ tệp nạp vào 3D-BAT (OpenLABEL)</span>
                       </div>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Tự chuyển .pcd.bin → ASCII .pcd, gom 6 góc camera và nhãn OpenLABEL vào cấu trúc input/.
+                        Đóng gói LiDAR thành ASCII .pcd, kèm ảnh camera có sẵn và nhãn OpenLABEL.
                       </p>
                     </div>
 
@@ -1431,7 +1421,7 @@ export const ConvertWorkspace: React.FC<ConvertWorkspaceProps> = ({
                         <Archive className="w-3.5 h-3.5" />
                         <span>
                           {isBuildingPcdZip
-                            ? 'Đang đóng gói ASCII .pcd + 6-Cam...'
+                            ? 'Đang đóng gói ASCII .pcd và ảnh camera...'
                             : `2. Tải Gói 3D-BAT Đầy Đủ (${threeDBatUploadPkg.includedFrames}f .zip)`}
                         </span>
                       </button>
@@ -1440,7 +1430,7 @@ export const ConvertWorkspace: React.FC<ConvertWorkspaceProps> = ({
                         <FolderOpen className="w-3.5 h-3.5" />
                         <span>
                           {isBuildingPcdZip
-                            ? 'Đang đóng gói ASCII .pcd + 6-Cam...'
+                            ? 'Đang đóng gói ASCII .pcd và ảnh camera...'
                             : '2. Chọn samples/ để tải gói 3D-BAT (.zip)'}
                         </span>
                         <input

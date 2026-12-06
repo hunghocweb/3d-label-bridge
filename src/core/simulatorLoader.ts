@@ -193,6 +193,39 @@ function mulberry32(seed: number) {
   };
 }
 
+const EGO_MODEL_LIDAR_X = 0.94;
+export const EGO_MODEL_LIDAR_HEIGHT = 1.84;
+
+export function estimateKittiGroundZ(scene?: CanonicalScene): number | undefined {
+  if (scene?.sourceFormat !== 'kitti_tracking' || scene.coordinateFrame !== 'lidar') return;
+  const calibration = scene.frames[0]?.lidarCalibration;
+  if (
+    !calibration || calibration.translation.some((value) => value !== 0) ||
+    calibration.rotation.slice(1).some((value) => value !== 0)
+  ) return;
+
+  // The KITTI file gives camera-to-LiDAR calibration, but no road height for the display model.
+  const groundSamples: number[] = [];
+  for (const frame of scene.frames) {
+    for (const { center, dimensions, rotation } of frame.cuboids) {
+      if (Math.hypot(center[0], center[1]) > 30) continue;
+      const localUp = quatRotateVec(rotation, [0, 0, 1]);
+      const bottomZ = center[2] - localUp[2] * dimensions.height / 2;
+      if (bottomZ < 0) groundSamples.push(bottomZ);
+    }
+  }
+  groundSamples.sort((a, b) => a - b);
+  const mid = Math.floor(groundSamples.length / 2);
+  if (!groundSamples.length) return -EGO_MODEL_LIDAR_HEIGHT;
+  return groundSamples.length % 2 ? groundSamples[mid] : (groundSamples[mid - 1] + groundSamples[mid]) / 2;
+}
+
+export function getEgoDisplayPose(lidarCalibration?: TransformSE3, kittiGroundZ?: number): TransformSE3 {
+  return kittiGroundZ === undefined
+    ? invertSE3(lidarCalibration ?? NUSCENES_MINI_CALIBRATION.lidarCalibration!)
+    : { translation: [-EGO_MODEL_LIDAR_X, 0, kittiGroundZ], rotation: [1, 0, 0, 0] };
+}
+
 /**
  * Generates synthetic LiDAR point cloud in LiDAR coordinates
  * grounded around the ego vehicle (using lidarCalibration when available) and surface-sampled from the frame's cuboids.

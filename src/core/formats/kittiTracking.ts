@@ -165,7 +165,11 @@ export function readKittiTracking(
     .map((l) => l.trim())
     .filter((l) => l.length > 0 && !l.startsWith('#'));
 
-  if (lines.length === 0 && !Object.keys(media?.camerasByFrame ?? {}).length) {
+  const mediaFrameNumbers = [
+    ...Object.keys(media?.camerasByFrame ?? {}),
+    ...Object.keys(media?.lidarByFrame ?? {}),
+  ].map(Number);
+  if (lines.length === 0 && mediaFrameNumbers.length === 0) {
     errors.push({
       code: 'EMPTY_KITTI_FILE',
       message: 'Tệp KITTI Tracking không có bản ghi hợp lệ nào.',
@@ -356,7 +360,7 @@ export function readKittiTracking(
   }
 
   const allFrameNums = Array.from(
-    new Set([...frameMap.keys(), ...ignoredByFrame.keys(), ...Object.keys(media?.camerasByFrame ?? {}).map(Number)])
+    new Set([...frameMap.keys(), ...ignoredByFrame.keys(), ...mediaFrameNumbers])
   ).sort((a, b) => a - b);
 
   const frames: CanonicalFrame[] = allFrameNums.map((frameNum) => {
@@ -378,6 +382,7 @@ export function readKittiTracking(
       cameraEgoPose: externalCalib?.cameraEgoPose,
       lidarCalibration,
       cameraCalibration,
+      lidarFilename: media?.lidarByFrame?.[frameNum],
       ...(cameraViews?.length ? { cameraViews, cameraFilename: cameraViews.find((v) => v.channel === 'image_02')?.filename ?? cameraViews[0].filename } : {}),
       cuboids: frameMap.get(frameNum) ?? [],
       ...(ignored && ignored.length > 0 ? { ignoredRegions: ignored } : {}),

@@ -16,6 +16,7 @@ interface CameraProjectionViewProps {
   cameraEgoPose?: TransformSE3;
   lidarCalibration?: TransformSE3;
   cameraCalibration?: TransformSE3;
+  kittiGroundZ?: number;
   selectedObjectId: string | null;
   overlayMode: SimulatorOverlayMode;
   isolateSelected: boolean;
@@ -38,6 +39,7 @@ export const CameraProjectionView: React.FC<CameraProjectionViewProps> = ({
   cameraEgoPose,
   lidarCalibration,
   cameraCalibration,
+  kittiGroundZ,
   selectedObjectId,
   overlayMode,
   isolateSelected,
@@ -119,7 +121,9 @@ export const CameraProjectionView: React.FC<CameraProjectionViewProps> = ({
       ctx.beginPath();
       let started = false;
       for (let d = 4; d <= 45; d += 2) {
-        const pc = transformPointSE3(egoToCam, [d, laneY, 0]);
+        const pc = kittiGroundZ === undefined
+          ? transformPointSE3(egoToCam, [d, laneY, 0])
+          : transformPointSE3(lidarToCam, [d, laneY, kittiGroundZ]);
         const px = projectCamPoint(pc);
         if (!px) continue;
         if (!started) {
@@ -253,6 +257,7 @@ export const CameraProjectionView: React.FC<CameraProjectionViewProps> = ({
     cameraEgoPose,
     lidarCalibration,
     cameraCalibration,
+    kittiGroundZ,
     selectedObjectId,
     overlayMode,
     isolateSelected,

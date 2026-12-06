@@ -29,6 +29,7 @@ import { NuScenesSceneSummary } from '../core/nuscenesDirectoryLoader';
 import { NUSCENES_MINI_CALIBRATION } from '../core/sampleData';
 import {
   LoadedSimulationData,
+  estimateKittiGroundZ,
   loadSampleIntoAppSimulator,
   SimulatorAppMode,
 } from '../core/simulatorLoader';
@@ -164,6 +165,10 @@ export const AppSimulatorView: React.FC<AppSimulatorViewProps> = ({
   const safeFrameIdx = Math.min(frameIndex, Math.max(0, frames.length - 1));
   const currentAppFrame = frames[safeFrameIdx];
   const currentSrcFrame = simData?.sourceLidarScene?.frames[safeFrameIdx];
+  const kittiGroundZ = useMemo(
+    () => estimateKittiGroundZ(simData?.sourceLidarScene),
+    [simData?.sourceLidarScene]
+  );
   const activeLidarCalib =
     currentAppFrame?.lidarCalibration ??
     currentSrcFrame?.lidarCalibration ??
@@ -721,6 +726,7 @@ export const AppSimulatorView: React.FC<AppSimulatorViewProps> = ({
                   appMode={appMode}
                   appScene={simData.appLidarScene}
                   sourceScene={simData.sourceLidarScene}
+                  kittiGroundZ={kittiGroundZ}
                   frameIndex={safeFrameIdx}
                   selectedObjectId={selectedObjId}
                   onSelectObject={setSelectedObjId}
@@ -820,12 +826,12 @@ export const AppSimulatorView: React.FC<AppSimulatorViewProps> = ({
                 <div className="absolute bottom-3.5 left-3.5 right-3.5 pointer-events-none flex flex-wrap items-center justify-between gap-2">
                   <div className="bg-slate-950/75 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-lg text-[11px] text-slate-300">
                     Kéo trái: xoay · Cuộn: thu phóng · Bấm xe để soi ·{' '}
-                    <span className="text-amber-300 font-medium">Mũi tên vàng = đầu xe</span>
+                    <span className="text-amber-300 font-medium">Mũi tên vàng chỉ đầu xe chủ</span>
                   </div>
                   <div className="bg-slate-950/75 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-lg text-[11px] font-mono text-slate-300 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
                     <span className="text-slate-400">LiDAR:</span>
                     <span>
-                      <strong className="text-red-400">X</strong> {axisSemantics.xDir}
+                      <strong className="text-red-400">+X</strong> {axisSemantics.xDir}
                     </span>
                     <span>
                       <strong className="text-green-400">Y</strong> {axisSemantics.yDir}
@@ -869,6 +875,7 @@ export const AppSimulatorView: React.FC<AppSimulatorViewProps> = ({
                       cameraEgoPose={currentAppFrame?.cameraEgoPose}
                       lidarCalibration={currentAppFrame?.lidarCalibration}
                       cameraCalibration={currentAppFrame?.cameraCalibration}
+                      kittiGroundZ={kittiGroundZ}
                       selectedObjectId={selectedObjId}
                       overlayMode={overlayMode}
                       isolateSelected={isolateSelected}

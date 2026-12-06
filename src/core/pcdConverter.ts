@@ -7,16 +7,20 @@
  */
 export function convertPcdBinToPcd(
   binBytes: Uint8Array,
-  format: 'binary' | 'ascii' = 'binary'
+  format: 'binary' | 'ascii' = 'binary',
+  pointStride?: 4 | 5
 ): Uint8Array {
   const totalFloats = Math.floor(binBytes.byteLength / 4);
   if (totalFloats === 0) {
     throw new Error('Tệp .pcd.bin rỗng.');
   }
+  if (pointStride && binBytes.byteLength % (pointStride * 4) !== 0) {
+    throw new Error('Kích thước tệp LiDAR không khớp với số trường float32 trên mỗi điểm.');
+  }
 
   // nuScenes LIDAR_TOP stores 5 float32 values per point [x, y, z, intensity, ring_index]
   // Fallback to 4 float32 values per point [x, y, z, intensity] if divisible by 16 but not 20
-  const stride = binBytes.byteLength % 20 === 0 ? 5 : binBytes.byteLength % 16 === 0 ? 4 : 5;
+  const stride = pointStride ?? (binBytes.byteLength % 20 === 0 ? 5 : binBytes.byteLength % 16 === 0 ? 4 : 5);
   const rawCount = Math.floor(totalFloats / stride);
 
   const inView = new DataView(binBytes.buffer, binBytes.byteOffset, binBytes.byteLength);
