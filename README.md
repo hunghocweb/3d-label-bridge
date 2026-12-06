@@ -33,7 +33,7 @@
 ## Dữ liệu
 
 Dữ liệu dự án được lưu riêng trên [Google Drive](https://drive.google.com/drive/folders/1aGDOEWqi4F4s15XzKcOynvxFofaynpgL?usp=sharing).
-Git bỏ qua thư mục `data/`, nên thư mục này không được đưa lên GitHub khi đẩy mã nguồn.
+có sẵn data nunscene và kitti để chạy và test thử.
 
 ## Tiện ích mở rộng trình duyệt (Chrome / Edge)
 
