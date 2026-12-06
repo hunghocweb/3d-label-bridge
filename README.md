@@ -1,3 +1,25 @@
+<div align="center">
+
+# 3D Label Bridge
+
+### Kết nối dữ liệu gán nhãn 3D — chuyển đổi rõ ràng, kiểm chứng trực quan.
+
+**nuScenes · KITTI Tracking · CVAT 3D · 3D-BAT**
+
+</div>
+
+3D Label Bridge là ứng dụng web hỗ trợ chuyển đổi nhãn **3D cuboid** giữa các bộ dữ liệu tự lái và công cụ gán nhãn. Thay vì chép trực tiếp các giá trị vốn dùng quy ước khác nhau, ứng dụng chuẩn hóa dữ liệu qua **Canonical IR**, giúp xử lý nhất quán hệ tọa độ, kích thước, hướng xoay và định danh đối tượng.
+
+<p align="center">
+  <img src="./src/docs/readme-overview.svg" alt="Sơ đồ luồng chuyển đổi và kiểm chứng của 3D Label Bridge" width="100%">
+</p>
+
+| Chuyển đổi linh hoạt | Bảo toàn thông tin | Kiểm chứng trực quan |
+| --- | --- | --- |
+| Kết nối nuScenes, KITTI Tracking, CVAT 3D (Datumaro) và 3D-BAT (OpenLABEL). | Ghi nhận dữ liệu đích không biểu diễn được vào metadata để hỗ trợ khôi phục khi chuyển đổi ngược. | Xem scene 3D, phép chiếu camera, thông số ma trận và báo cáo round-trip. |
+
+Ứng dụng đi kèm **browser extension** giúp nạp scene vào CVAT 3D hoặc 3D-BAT ngay từ side panel của Chrome/Edge.
+
 ## Run Locally
 
 **Prerequisites:**  Node.js
