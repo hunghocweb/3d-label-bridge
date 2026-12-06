@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" fill="none" role="img" aria-labelledby="title description">
-  <title id="title">3D Label Bridge workflow</title>
-  <desc id="description">Supported datasets and annotation tools flow through Canonical IR, then into conversion outputs, 3D visualization, camera projection, and round-trip validation.</desc>
+  <title id="title">Quy trình của 3D Label Bridge</title>
+  <desc id="description">Bộ dữ liệu và công cụ gán nhãn đi qua Biểu diễn trung gian chuẩn, sau đó được chuyển đổi, hiển thị trong không gian 3D, chiếu lên ảnh camera và kiểm chứng khứ hồi.</desc>
   <defs>
     <linearGradient id="background" x1="30" y1="20" x2="1160" y2="620" gradientUnits="userSpaceOnUse">
       <stop stop-color="#111B32"/>
@@ -33,9 +33,9 @@
   <rect width="1200" height="640" rx="28" fill="url(#grid)"/>
   <rect width="1200" height="640" rx="28" fill="url(#glow)"/>
 
-  <text x="64" y="68" fill="#93C5FD" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="2.4">THE 3D LABEL BRIDGE WORKFLOW</text>
-  <text x="64" y="108" fill="#F8FAFC" font-family="Inter, Segoe UI, sans-serif" font-size="27" font-weight="700">Different formats. One clear path.</text>
-  <text x="64" y="134" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="14">Normalize 3D cuboids, convert with context, then verify the result.</text>
+  <text x="64" y="68" fill="#93C5FD" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="2.4">QUY TRÌNH 3D LABEL BRIDGE</text>
+  <text x="64" y="108" fill="#F8FAFC" font-family="Inter, Segoe UI, sans-serif" font-size="27" font-weight="700">Khác định dạng. Chung một quy trình.</text>
+  <text x="64" y="134" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="14">Chuẩn hóa hộp 3D, chuyển đổi có ngữ cảnh, rồi kiểm chứng kết quả.</text>
 
   <g filter="url(#shadow)">
     <rect x="64" y="176" width="270" height="104" rx="18" fill="#111C30" stroke="#334155"/>
@@ -44,12 +44,12 @@
     <rect x="866" y="196" width="270" height="184" rx="20" fill="#111C30" stroke="#334155"/>
   </g>
 
-  <text x="88" y="207" fill="#93C5FD" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="700" letter-spacing="1.5">DATASETS</text>
+  <text x="88" y="207" fill="#93C5FD" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="700" letter-spacing="1.5">BỘ DỮ LIỆU</text>
   <text x="88" y="244" fill="#F8FAFC" font-family="Inter, Segoe UI, sans-serif" font-size="17" font-weight="650">nuScenes</text>
   <rect x="194" y="224" width="116" height="30" rx="15" fill="#1E293B"/>
   <text x="252" y="244" text-anchor="middle" fill="#CBD5E1" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="600">KITTI Tracking</text>
 
-  <text x="88" y="333" fill="#C4B5FD" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="700" letter-spacing="1.5">ANNOTATION TOOLS</text>
+  <text x="88" y="333" fill="#C4B5FD" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="700" letter-spacing="1.5">CÔNG CỤ GÁN NHÃN</text>
   <rect x="88" y="351" width="95" height="30" rx="15" fill="#312E81" fill-opacity=".72"/>
   <text x="135.5" y="371" text-anchor="middle" fill="#DDD6FE" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="600">CVAT 3D</text>
   <rect x="192" y="351" width="118" height="30" rx="15" fill="#312E81" fill-opacity=".72"/>
@@ -64,26 +64,26 @@
     <path d="M2 12L20 22L38 12M20 22V42" stroke="url(#blue)" stroke-width="2"/>
     <circle cx="20" cy="22" r="3" fill="#67E8F9"/>
   </g>
-  <text x="514" y="211" fill="#BAE6FD" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="700" letter-spacing="1.5">THE SHARED LANGUAGE</text>
-  <text x="459" y="272" fill="#F8FAFC" font-family="Inter, Segoe UI, sans-serif" font-size="25" font-weight="750">Canonical IR</text>
-  <text x="459" y="296" fill="#BFDBFE" font-family="Inter, Segoe UI, sans-serif" font-size="13">A consistent 3D representation</text>
+  <text x="514" y="211" fill="#BAE6FD" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="700" letter-spacing="1.5">BIỂU DIỄN DÙNG CHUNG</text>
+  <text x="459" y="272" fill="#F8FAFC" font-family="Inter, Segoe UI, sans-serif" font-size="23" font-weight="750">Biểu diễn trung gian chuẩn</text>
+  <text x="459" y="296" fill="#BFDBFE" font-family="Inter, Segoe UI, sans-serif" font-size="13">Thống nhất cách biểu diễn dữ liệu 3D</text>
 
   <rect x="459" y="322" width="133" height="30" rx="10" fill="#0B1730" stroke="#3B82F6" stroke-opacity=".45"/>
-  <text x="525.5" y="342" text-anchor="middle" fill="#DBEAFE" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="600">Coordinates</text>
+  <text x="525.5" y="342" text-anchor="middle" fill="#DBEAFE" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="600">Hệ tọa độ</text>
   <rect x="603" y="322" width="141" height="30" rx="10" fill="#0B1730" stroke="#3B82F6" stroke-opacity=".45"/>
-  <text x="673.5" y="342" text-anchor="middle" fill="#DBEAFE" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="600">Dimensions + pose</text>
+  <text x="673.5" y="342" text-anchor="middle" fill="#DBEAFE" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="600">Kích thước + tư thế</text>
   <rect x="459" y="363" width="133" height="30" rx="10" fill="#0B1730" stroke="#3B82F6" stroke-opacity=".45"/>
-  <text x="525.5" y="383" text-anchor="middle" fill="#DBEAFE" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="600">Object identity</text>
+  <text x="525.5" y="383" text-anchor="middle" fill="#DBEAFE" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="600">Định danh đối tượng</text>
   <rect x="603" y="363" width="141" height="30" rx="10" fill="#0B1730" stroke="#3B82F6" stroke-opacity=".45"/>
-  <text x="673.5" y="383" text-anchor="middle" fill="#DBEAFE" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="600">Calibration</text>
+  <text x="673.5" y="383" text-anchor="middle" fill="#DBEAFE" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="600">Hiệu chuẩn</text>
 
-  <text x="894" y="231" fill="#67E8F9" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="700" letter-spacing="1.5">CONVERT + INSPECT</text>
-  <text x="894" y="270" fill="#F8FAFC" font-family="Inter, Segoe UI, sans-serif" font-size="17" font-weight="650">Target format</text>
-  <text x="894" y="296" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="13">Sidecar metadata for</text>
-  <text x="894" y="316" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="13">fields the target cannot store</text>
+  <text x="894" y="231" fill="#67E8F9" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="700" letter-spacing="1.5">CHUYỂN ĐỔI + KIỂM TRA</text>
+  <text x="894" y="270" fill="#F8FAFC" font-family="Inter, Segoe UI, sans-serif" font-size="17" font-weight="650">Định dạng đích</text>
+  <text x="894" y="296" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="13">Siêu dữ liệu bổ trợ cho</text>
+  <text x="894" y="316" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="13">các trường định dạng đích thiếu</text>
   <path d="M894 339H1108" stroke="#334155"/>
   <circle cx="901" cy="357" r="4" fill="#34D399"/>
-  <text x="914" y="362" fill="#A7F3D0" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="600">Round-trip report</text>
+  <text x="914" y="362" fill="#A7F3D0" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="600">Báo cáo chuyển đổi khứ hồi</text>
 
   <path d="M1001 380V456H256" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 6"/>
   <path d="M256 456V468M600 456V468M944 456V468" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 6"/>
@@ -100,24 +100,24 @@
     <path d="M17 0L34 10V30L17 40L0 30V10L17 0Z"/>
     <path d="M0 10L17 20L34 10M17 20V40"/>
   </g>
-  <text x="140" y="520" fill="#F8FAFC" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="650">3D scene view</text>
-  <text x="140" y="544" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12">Explore cuboids in context</text>
+  <text x="140" y="520" fill="#F8FAFC" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="650">Quan sát cảnh 3D</text>
+  <text x="140" y="544" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12">Xem hộp 3D trong bối cảnh</text>
 
   <g transform="translate(452 503)" stroke="#22D3EE" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
     <rect x="0" y="3" width="36" height="28" rx="4"/>
     <circle cx="18" cy="17" r="7"/>
     <path d="M5 36L31 36M7 31L3 36M29 31L33 36"/>
   </g>
-  <text x="504" y="520" fill="#F8FAFC" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="650">Camera projection</text>
-  <text x="504" y="544" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12">Compare 3D boxes with images</text>
+  <text x="504" y="520" fill="#F8FAFC" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="650">Chiếu lên ảnh camera</text>
+  <text x="504" y="544" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12">Đối chiếu hộp 3D với ảnh</text>
 
   <g transform="translate(816 506)" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M4 13A15 15 0 0 1 29 7L34 12M34 12V4M34 12H26"/>
     <path d="M32 24A15 15 0 0 1 7 30L2 25M2 25V33M2 25H10"/>
   </g>
-  <text x="868" y="520" fill="#F8FAFC" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="650">Round-trip check</text>
-  <text x="868" y="544" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12">Measure what survives conversion</text>
+  <text x="868" y="520" fill="#F8FAFC" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="650">Kiểm tra chuyển đổi khứ hồi</text>
+  <text x="868" y="544" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12">Đo lường thông tin được giữ lại</text>
 
   <text x="64" y="615" fill="#64748B" font-family="Inter, Segoe UI, sans-serif" font-size="11">3D LABEL BRIDGE</text>
-  <text x="1136" y="615" text-anchor="end" fill="#64748B" font-family="Inter, Segoe UI, sans-serif" font-size="11">NORMALIZE  ·  CONVERT  ·  VERIFY</text>
+  <text x="1136" y="615" text-anchor="end" fill="#64748B" font-family="Inter, Segoe UI, sans-serif" font-size="11">CHUẨN HÓA  ·  CHUYỂN ĐỔI  ·  KIỂM CHỨNG</text>
 </svg>
