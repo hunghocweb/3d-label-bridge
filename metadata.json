@@ -1,0 +1,6 @@
+{
+  "name": "N1-03B Cuboid 3D Converter",
+  "description": "Công cụ chuyển đổi nhãn cuboid 3D giữa CVAT 3D, 3D-BAT, nuScenes và KITTI Tracking qua Canonical IR với bảo toàn danh tính và kiểm chứng round-trip.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
